@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STARWING: Present Perfect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =========================================================================
+       1. ARCADE SHOOT 'EM UP COCKPIT DESIGN TOKENS
+       ========================================================================= */
+    :root {
+      --bg-void: #070b12;
+      --hull-dark: #0b111a;
+      --hull-panel: #141e2e;
+      --hull-slot: #1c2a40;
+      --hull-slot-hover: #243654;
+      --hull-border: #2e4263;
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.16);
+      --amber: #ffb703;
+      --amber-dim: rgba(255, 183, 3, 0.16);
+      --red: #ff3b5c;
+      --red-dim: rgba(255, 59, 92, 0.18);
+      --emerald: #2ee59d;
+      --emerald-dim: rgba(46, 229, 157, 0.16);
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    .font-hud {
+      font-family: 'Chakra Petch', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Fullscreen Starfield Background for Menu / Manual / Debrief */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #app {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 10px 10px 26px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Chamfered Metallic Cockpit Panel */
+    .cockpit-panel {
+      background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(11, 17, 26, 0.98) 100%);
+      border: 1.5px solid var(--hull-border);
+      clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+      box-shadow: inset 0 1px 0 rgba(0, 229, 255, 0.15), 0 10px 28px rgba(0, 0, 0, 0.65);
+      position: relative;
+    }
+
+    .cockpit-sub {
+      background: rgba(11, 17, 26, 0.88);
+      border: 1px solid #25354f;
+      border-radius: 6px;
+    }
+
+    /* Hazard Stripe Accent */
+    .hazard-bar {
+      height: 6px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--amber),
+        var(--amber) 8px,
+        #111827 8px,
+        #111827 16px
+      );
+      opacity: 0.85;
+    }
+
+    /* Title Emblem */
+    .logo-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: clamp(2rem, 6.5vw, 3.3rem);
+      line-height: 1.02;
+      margin: 0;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(0, 229, 255, 0.45), 0 3px 0 #071929;
+    }
+
+    .logo-accent {
+      color: var(--cyan);
+    }
+
+    .logo-sub {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: clamp(0.92rem, 2.8vw, 1.15rem);
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      margin: 6px 0 0;
+    }
+
+    /* Arcade Tactical Buttons */
+    .btn-tac {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.98rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+      background: linear-gradient(180deg, var(--hull-slot) 0%, #141f31 100%);
+      border: 1.5px solid var(--hull-border);
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      padding: 11px 16px;
+      min-height: 48px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      touch-action: manipulation;
+      user-select: none;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .btn-tac:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--hull-slot-hover) 0%, #1a2942 100%);
+      border-color: var(--cyan);
+    }
+
+    .btn-tac:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    .btn-tac:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-cyan {
+      background: linear-gradient(180deg, #00b8d4 0%, #007c91 100%);
+      border-color: var(--cyan);
+      color: #03131a;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+    }
+    .btn-cyan:hover:not(:disabled) {
+      background: linear-gradient(180deg, #18ffff 0%, #00acc1 100%);
+      border-color: #ffffff;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #ffb703 0%, #d98200 100%);
+      border-color: #ffd166;
+      color: #140d00;
+    }
+    .btn-amber:hover:not(:disabled) {
+      background: linear-gradient(180deg, #ffd166 0%, #f4a200 100%);
+      border-color: #ffffff;
+    }
+
+    .btn-sm {
+      font-size: 0.82rem;
+      padding: 6px 11px;
+      min-height: 36px;
+    }
+
+    .badge-hud {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border: 1px solid var(--hull-border);
+      background: var(--hull-dark);
+      color: var(--cyan);
+    }
+    .badge-amber { color: var(--amber); border-color: rgba(255, 183, 3, 0.5); background: var(--amber-dim); }
+    .badge-emerald { color: var(--emerald); border-color: rgba(46, 229, 157, 0.5); background: var(--emerald-dim); }
+    .badge-red { color: var(--red); border-color: rgba(255, 59, 92, 0.5); background: var(--red-dim); }
+
+    /* =========================================================================
+       2. GAMEPLAY HUD & SPACE BATTLEFIELD CANVAS
+       ========================================================================= */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .shield-rack {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      background: var(--hull-dark);
+      border: 1px solid var(--hull-border);
+      border-radius: 5px;
+    }
+
+    .shield-cell {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      background: rgba(0, 229, 255, 0.14);
+      box-shadow: 0 0 8px rgba(0, 229, 255, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    .shield-cell.lost {
+      border-color: #293548;
+      background: #0d1420;
+      box-shadow: none;
+      opacity: 0.35;
+    }
+
+    .score-box {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--amber);
+      background: var(--hull-dark);
+      border: 1px solid var(--hull-border);
+      border-radius: 5px;
+      padding: 4px 10px;
+    }
+
+    /* 10-Wave Progress Bar */
+    .wave-strip {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .wave-pip {
+      height: 24px;
+      border-radius: 3px;
+      background: var(--hull-dark);
+      border: 1px solid #24344d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+    .wave-pip.active {
+      border-color: var(--cyan);
+      background: var(--cyan-dim);
+      color: #ffffff;
+      box-shadow: 0 0 8px rgba(0, 229, 255, 0.35);
+    }
+    .wave-pip.ok {
+      border-color: var(--emerald);
+      background: rgba(46, 229, 157, 0.22);
+      color: var(--emerald);
+    }
+    .wave-pip.bad {
+      border-color: var(--red);
+      background: rgba(255, 59, 92, 0.22);
+      color: var(--red);
+    }
+
+    /* Interactive Space Battlefield */
+    .battle-frame {
+      width: 100%;
+      height: 172px;
+      border: 1.5px solid var(--hull-border);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 9px;
+      background: #04070d;
+      position: relative;
+      box-shadow: inset 0 0 24px rgba(0, 229, 255, 0.1), 0 6px 20px rgba(0, 0, 0, 0.55);
+      touch-action: none;
+    }
+    @media (min-width: 640px) {
+      .battle-frame {
+        height: 220px;
+      }
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .boss-overlay {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 59, 92, 0.9);
+      border: 1.5px solid #ffd166;
+      border-radius: 4px;
+      padding: 3px 12px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.78rem;
+      color: #ffffff;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 0 12px rgba(255, 59, 92, 0.6);
+    }
+
+    .pilot-hint {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.68rem;
+      color: rgba(148, 163, 184, 0.85);
+      background: rgba(7, 11, 18, 0.65);
+      padding: 2px 7px;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       3. QUESTION & WEAPON TARGETING CONSOLE
+       ========================================================================= */
+    .q-console {
+      padding: 14px 15px;
+    }
+    @media (min-width: 640px) {
+      .q-console {
+        padding: 18px 20px;
+      }
+    }
+
+    .q-text {
+      font-size: clamp(1.06rem, 3.4vw, 1.34rem);
+      font-weight: 700;
+      color: #ffffff;
+      margin: 10px 0 12px;
+      line-height: 1.4;
+    }
+
+    .q-blank {
+      display: inline-block;
+      min-width: 72px;
+      text-align: center;
+      padding: 0 8px;
+      margin: 0 3px;
+      border-radius: 4px;
+      background: var(--hull-dark);
+      border: 1.5px solid var(--cyan);
+      color: var(--cyan);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    .hint-panel {
+      background: var(--amber-dim);
+      border: 1px solid var(--amber);
+      border-radius: 5px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #fef3c7;
+    }
+
+    .mc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    @media (max-width: 440px) {
+      .mc-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mc-btn {
+      font-family: 'Barlow', sans-serif;
+      font-weight: 700;
+      font-size: 1.02rem;
+      text-transform: none;
+      letter-spacing: 0;
+      justify-content: space-between;
+      padding: 12px 14px;
+      min-height: 52px;
+      text-align: left;
+    }
+
+    .mc-btn.is-correct {
+      background: rgba(46, 229, 157, 0.25) !important;
+      border-color: var(--emerald) !important;
+      color: #ffffff !important;
+    }
+
+    .mc-btn.is-wrong {
+      background: rgba(255, 59, 92, 0.28) !important;
+      border-color: var(--red) !important;
+      color: #ffffff !important;
+    }
+
+    .kbd-key {
+      display: none;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.74rem;
+      padding: 1px 7px;
+      border-radius: 3px;
+      background: var(--hull-dark);
+      border: 1px solid var(--hull-border);
+      color: var(--cyan);
+    }
+    @media (min-width: 640px) {
+      .kbd-key { display: inline-block; }
+    }
+
+    /* Word Builder Console */
+    .build-tray {
+      min-height: 58px;
+      padding: 9px;
+      border-radius: 6px;
+      background: var(--hull-dark);
+      border: 1.5px dashed var(--hull-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .build-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .word-chip {
+      font-family: 'Barlow', sans-serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+      text-transform: none;
+      letter-spacing: 0;
+      padding: 8px 13px;
+      min-height: 42px;
+    }
+
+    /* Tactical Feedback Banner */
+    .fb-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      border: 1.5px solid var(--hull-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    @media (min-width: 600px) {
+      .fb-banner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+    .fb-banner.ok {
+      background: rgba(12, 54, 42, 0.92);
+      border-color: var(--emerald);
+    }
+    .fb-banner.bad {
+      background: rgba(68, 16, 28, 0.94);
+      border-color: var(--red);
+    }
+
+    /* =========================================================================
+       4. FLIGHT MANUAL (BILINGUAL GUIDE)
+       ========================================================================= */
+    .manual-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) {
+      .manual-tabs {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .manual-tab {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      padding: 9px 8px;
+      min-height: 44px;
+      border-radius: 5px;
+      background: var(--hull-dark);
+      color: var(--text-dim);
+      border: 1px solid var(--hull-border);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .manual-tab.active {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .manual-card {
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .ex-en {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #ffffff;
+      margin-top: 4px;
+    }
+    .ex-es {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #fde68a;
+      margin-top: 2px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 5px;
+      border: 1.5px solid var(--hull-border);
+      background: var(--hull-dark);
+      color: #ffffff;
+      font-family: 'Barlow', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .verb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      background: var(--hull-dark);
+    }
+    .verb-table th {
+      background: #141f31;
+      color: var(--cyan);
+      font-family: 'Chakra Petch', sans-serif;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1.5px solid var(--hull-border);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+    }
+    .verb-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(46, 66, 99, 0.45);
+      font-weight: 600;
+    }
+
+    /* Debrief Review Items */
+    .review-card {
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      text-align: left;
+      border-left: 4px solid var(--emerald);
+    }
+    .review-card.bad {
+      border-left-color: var(--red);
+    }
+
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake {
+      animation: hitShake 0.32s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Live Parallax Starfield Canvas -->
+  <canvas id="bgCanvas"></canvas>
+
+  <div id="app">
+
+    <!-- =======================================================================
+         SCREEN 1: ARCADE TITLE SCREEN
+         ======================================================================= -->
+    <section id="screen-menu" style="text-align: center; padding: 10px 0;">
+      <div class="cockpit-panel" style="max-width: 600px; margin: 0 auto; overflow: hidden;">
+        <div class="hazard-bar"></div>
+        <div style="padding: 24px 20px 22px;">
+          <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <span class="badge-hud">Escuadrón Estelar</span>
+            <span class="badge-hud badge-amber">3 Escudos • 10 Oleadas</span>
+          </div>
+
+          <h1 class="logo-title">STAR<span class="logo-accent">WING</span></h1>
+          <p class="logo-sub">Present Perfect</p>
+
+          <p style="margin: 14px auto 20px; max-width: 460px; font-weight: 600; font-size: 0.98rem; color: #cbd5e1;">
+            Pilota tu caza espacial a través de <b>10 oleadas</b> de preguntas mezcladas de <b>Present Perfect</b> hasta destruir al acorazado <b>The Chrono Dreadnought</b>.
+          </p>
+
+          <div style="display: flex; flex-direction: column; gap: 12px; max-width: 380px; margin: 0 auto 18px;">
+            <button onclick="openManual('menu')" class="btn-tac btn-amber" style="width: 100%; justify-content: space-between; padding: 12px 16px;">
+              <span style="display:flex; align-items:center; gap:8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 4H14L20 10V20H4V4Z" stroke="#140d00" stroke-width="2.2" fill="#fffbeb"/><path d="M8 11H16M8 15H13" stroke="#140d00" stroke-width="2" stroke-linecap="round"/></svg>
+                Manual de Vuelo (Guía)
+              </span>
+              <span style="font-size:0.72rem; background:rgba(20,13,0,0.16); padding:2px 7px; border-radius:3px;">Leer antes</span>
+            </button>
+
+            <button onclick="startMission()" class="btn-tac btn-cyan" style="width: 100%; font-size: 1.08rem;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 12L20 4L15 12L20 20L4 12Z" fill="#03131a"/></svg>
+              Iniciar Misión (10 Oleadas)
+            </button>
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 0.84rem; color: var(--text-dim); font-weight: 600;">
+            <span>Táctil en celular • PC (↑↓ / W S / 1-4 / Enter)</span>
+            <button onclick="toggleMute()" class="btn-tac btn-sm mute-btn" aria-label="Sonido">
+              <span class="mute-icon"></span>
+              <span class="mute-label">Audio: ON</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SCREEN 2: FLIGHT MANUAL (100% BILINGUAL GUIDE)
+         ======================================================================= -->
+    <section id="screen-manual" class="cockpit-panel hidden" style="overflow: hidden;">
+      <div class="hazard-bar"></div>
+      <div style="padding: 16px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+          <button id="manual-back-btn" onclick="closeManual()" class="btn-tac btn-sm">← Volver</button>
+          <h2 class="font-hud" style="margin: 0; font-size: 1.25rem; color: var(--cyan); text-transform: uppercase;">Manual de Vuelo: Present Perfect</h2>
+          <button onclick="toggleMute()" class="btn-tac btn-sm mute-btn">
+            <span class="mute-icon"></span>
+            <span class="mute-label">Audio: ON</span>
+          </button>
+        </div>
+
+        <div class="manual-tabs">
+          <button class="manual-tab active" id="mtab-0" onclick="setManualTab(0)">1. ¿Cuándo se usa?</button>
+          <button class="manual-tab" id="mtab-1" onclick="setManualTab(1)">2. Fórmulas (+ / - / ?)</button>
+          <button class="manual-tab" id="mtab-2" onclick="setManualTab(2)">3. Palabras Clave</button>
+          <button class="manual-tab" id="mtab-3" onclick="setManualTab(3)">4. Tabla de Verbos</button>
+        </div>
+
+        <div id="manual-body" style="min-height: 300px;"></div>
+
+        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hull-border); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;">
+          <div style="display: flex; gap: 6px;">
+            <button id="m-prev" onclick="stepManual(-1)" class="btn-tac btn-sm">← Anterior</button>
+            <button id="m-next" onclick="stepManual(1)" class="btn-tac btn-sm">Siguiente →</button>
+          </div>
+          <button id="manual-play-btn" onclick="playFromManual()" class="btn-tac btn-cyan" style="flex: 1 1 220px; max-width: 300px;">
+            ¡Despegar! (10 Oleadas)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SCREEN 3: GAMEPLAY (HUD + 3 SHIELDS + SPACE CANVAS + CONSOLE)
+         ======================================================================= -->
+    <section id="screen-game" class="hidden">
+      <!-- Top Tactical HUD -->
+      <div class="cockpit-panel hud-bar">
+        <div class="hud-cluster">
+          <div class="shield-rack" aria-label="Escudos restantes">
+            <span class="font-hud" style="font-size: 0.74rem; color: var(--cyan); font-weight: 700; margin-right: 2px;">ESCUDOS</span>
+            <div id="hud-shields" style="display: flex; gap: 4px;"></div>
+          </div>
+          <div class="score-box">PTS: <span id="hud-score">0</span></div>
+          <span id="hud-mission" class="badge-hud badge-amber">Misión #1</span>
+        </div>
+
+        <div class="hud-cluster">
+          <button onclick="openManual('game')" class="btn-tac btn-sm" title="Abrir Manual de Vuelo">Manual</button>
+          <button onclick="toggleMute()" class="btn-tac btn-sm mute-btn" aria-label="Sonido">
+            <span class="mute-icon"></span>
+          </button>
+          <button onclick="showScreen('menu')" class="btn-tac btn-sm">Salir</button>
+        </div>
+      </div>
+
+      <!-- 10-Wave Progress Strip -->
+      <div id="hud-waves" class="wave-strip" aria-label="Progreso de 10 oleadas"></div>
+
+      <!-- Interactive Space Battlefield Canvas -->
+      <div class="battle-frame">
+        <canvas id="gameCanvas"></canvas>
+        <div id="boss-banner" class="boss-overlay hidden">⚠ ALERTA DE JEFE: THE CHRONO DREADNOUGHT</div>
+        <div class="pilot-hint">Mueve tu nave: arrastra aquí o usa ↑ ↓ / W S</div>
+      </div>
+
+      <!-- Question & Answer Console -->
+      <div id="q-console" class="cockpit-panel q-console">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span id="q-cat" class="badge-hud">Auxiliar</span>
+            <span id="q-wave-label" class="font-hud" style="font-size: 0.86rem; color: var(--text-dim);">Oleada 1 de 10</span>
+          </div>
+          <button onclick="toggleHint()" class="btn-tac btn-sm">Ver traducción / pista</button>
+        </div>
+
+        <div id="q-prompt" class="q-text"></div>
+
+        <!-- Translation & Grammar Hint -->
+        <div id="q-hint" class="hint-panel hidden"></div>
+
+        <!-- Multiple Choice 2x2 -->
+        <div id="mc-wrap" class="mc-grid"></div>
+
+        <!-- Sentence Builder -->
+        <div id="build-wrap" class="hidden">
+          <div id="build-tray" class="build-tray"></div>
+          <div id="build-bank" class="build-bank"></div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button onclick="clearBuild()" class="btn-tac btn-sm">Limpiar</button>
+            <button id="btn-build-fire" onclick="checkBuild()" class="btn-tac btn-cyan" style="flex: 1;">
+              Disparar Oración
+            </button>
+          </div>
+        </div>
+
+        <!-- Tactical Feedback Banner -->
+        <div id="fb-banner" class="fb-banner hidden">
+          <div>
+            <div id="fb-title" class="font-hud" style="font-size: 0.98rem; text-transform: uppercase;"></div>
+            <div id="fb-sentence" style="font-weight: 700; font-size: 0.95rem; color: #ffffff; margin-top: 2px;"></div>
+            <div id="fb-tip" style="font-weight: 600; font-size: 0.88rem; color: #fde68a; margin-top: 2px;"></div>
+          </div>
+          <button id="btn-next" onclick="nextWave()" class="btn-tac btn-amber" style="white-space: nowrap;">
+            Siguiente oleada →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SCREEN 4: MISSION DEBRIEF (VICTORY OR SHIELDS DEPLETED)
+         ======================================================================= -->
+    <section id="screen-results" class="cockpit-panel hidden" style="overflow: hidden; text-align: center;">
+      <div class="hazard-bar"></div>
+      <div style="padding: 20px 18px;">
+        <div id="res-status-badge" class="badge-hud badge-emerald" style="font-size: 0.92rem; padding: 5px 14px; margin-bottom: 8px;">
+          RANGO S
+        </div>
+        <h2 id="res-heading" class="font-hud" style="margin: 0 0 6px; font-size: clamp(1.5rem, 5vw, 2.1rem); color: #ffffff; text-transform: uppercase;">
+          ¡Misión Cumplida!
+        </h2>
+        <p id="res-msg" style="margin: 0 auto 16px; max-width: 540px; font-weight: 600; color: #cbd5e1;"></p>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 560px; margin: 0 auto 18px;">
+          <div class="cockpit-sub" style="padding: 12px 8px;">
+            <div class="font-hud" style="font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase;">Aciertos</div>
+            <div id="res-hits" class="font-hud" style="font-size: 1.5rem; color: var(--emerald);">0 / 10</div>
+          </div>
+          <div class="cockpit-sub" style="padding: 12px 8px;">
+            <div class="font-hud" style="font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase;">Puntaje</div>
+            <div id="res-score" class="font-hud" style="font-size: 1.5rem; color: var(--amber);">0</div>
+          </div>
+          <div class="cockpit-sub" style="padding: 12px 8px;">
+            <div class="font-hud" style="font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase;">Oleadas</div>
+            <div id="res-waves" class="font-hud" style="font-size: 1.5rem; color: var(--cyan);">10 / 10</div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 18px;">
+          <button onclick="startMission()" class="btn-tac btn-cyan">Nueva Misión (Preguntas Nuevas)</button>
+          <button onclick="openManual('results')" class="btn-tac btn-amber">Repasar Manual de Vuelo</button>
+        </div>
+
+        <div style="max-width: 700px; margin: 0 auto; text-align: left;">
+          <button onclick="toggleReview()" class="btn-tac" style="width: 100%; justify-content: space-between; margin-bottom: 10px;">
+            <span>Reporte táctico de tus respuestas</span>
+            <span id="rev-arrow">▼</span>
+          </button>
+          <div id="rev-list" class="hidden"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. SYNTHESIZED RETRO ARCADE SOUND ENGINE (WEB AUDIO API)
+       ========================================================================= */
+    let audioCtx = null;
+    let isMuted = localStorage.getItem('sw_muted') === 'true';
+
+    function getAC() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, delay, dur, type = 'square', vol = 0.05, slideTo = null) {
+      if (isMuted) return;
+      try {
+        const ctx = getAC();
+        if (!ctx) return;
+        const t = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      } catch (e) {}
+    }
+
+    function playSfx(kind) {
+      if (isMuted) return;
+      if (kind === 'click') {
+        playTone(620, 0, 0.045, 'triangle', 0.05);
+      } else if (kind === 'laser') {
+        playTone(1100, 0, 0.14, 'sawtooth', 0.055, 220);
+        playTone(840, 0.05, 0.16, 'square', 0.045, 160);
+      } else if (kind === 'explosion') {
+        playTone(160, 0, 0.24, 'sawtooth', 0.08, 38);
+        playTone(110, 0.06, 0.28, 'square', 0.06, 28);
+      } else if (kind === 'shieldHit') {
+        playTone(240, 0, 0.16, 'sawtooth', 0.09, 95);
+        playTone(170, 0.09, 0.18, 'square', 0.07, 65);
+      } else if (kind === 'boss') {
+        playTone(440, 0, 0.16, 'sawtooth', 0.05, 320);
+        playTone(440, 0.2, 0.16, 'sawtooth', 0.05, 320);
+      } else if (kind === 'gameover') {
+        [330, 277, 220, 146].forEach((n, i) => playTone(n, i * 0.12, 0.24, 'sawtooth', 0.065));
+      } else if (kind === 'win') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, i * 0.09, 0.28, 'triangle', 0.08));
+      }
+    }
+
+    function updateMuteUI() {
+      const svgOn = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 9H8L13 5V19L8 15H4V9Z" fill="#00e5ff"/><path d="M16.5 8.5C17.8 9.8 17.8 14.2 16.5 15.5" stroke="#f1f5f9" stroke-width="2" stroke-linecap="round"/><path d="M19.5 6C22 8.8 22 15.2 19.5 18" stroke="#f1f5f9" stroke-width="2" stroke-linecap="round"/></svg>';
+      const svgOff = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 9H8L13 5V19L8 15H4V9Z" fill="#64748b"/><path d="M16 9L21 15M21 9L16 15" stroke="#ff3b5c" stroke-width="2.2" stroke-linecap="round"/></svg>';
+      document.querySelectorAll('.mute-icon').forEach(el => el.innerHTML = isMuted ? svgOff : svgOn);
+      document.querySelectorAll('.mute-label').forEach(el => el.textContent = isMuted ? 'Audio: OFF' : 'Audio: ON');
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      localStorage.setItem('sw_muted', isMuted);
+      updateMuteUI();
+      if (!isMuted) playSfx('click');
+    }
+
+    /* =========================================================================
+       2. BILINGUAL FLIGHT MANUAL (24 VERBS + FULL SPANISH TRANSLATIONS)
+       ========================================================================= */
+    const MANUAL_VERBS = [
+      ['be', 'been', 'ser / estar (sido / estado)'],
+      ['go', 'gone / been', 'ir (ido / estado)'],
+      ['see', 'seen', 'ver (visto)'],
+      ['eat', 'eaten', 'comer (comido)'],
+      ['do', 'done', 'hacer (hecho)'],
+      ['make', 'made', 'hacer / fabricar (hecho)'],
+      ['take', 'taken', 'tomar / llevar (tomado)'],
+      ['write', 'written', 'escribir (escrito)'],
+      ['read', 'read (suena "red")', 'leer (leído)'],
+      ['buy', 'bought', 'comprar (comprado)'],
+      ['have', 'had', 'tener (tenido)'],
+      ['give', 'given', 'dar (dado)'],
+      ['break', 'broken', 'romper (roto)'],
+      ['drink', 'drunk', 'beber (bebido)'],
+      ['speak', 'spoken', 'hablar (hablado)'],
+      ['win', 'won', 'ganar (ganado)'],
+      ['lose', 'lost', 'perder (perdido)'],
+      ['meet', 'met', 'conocer / reunirse (conocido)'],
+      ['ride', 'ridden', 'montar / andar en (montado)'],
+      ['find', 'found', 'encontrar (encontrado)'],
+      ['visit', 'visited (regular)', 'visitar (visitado)'],
+      ['play', 'played (regular)', 'jugar (jugado)'],
+      ['finish', 'finished (regular)', 'terminar (terminado)'],
+      ['study', 'studied (regular)', 'estudiar (estudiado)']
+    ];
+
+    let manualTab = 0;
+    let manualReturnTo = 'menu';
+
+    function openManual(from) {
+      playSfx('click');
+      manualReturnTo = from || 'menu';
+      manualTab = 0;
+      document.getElementById('manual-back-btn').textContent = from === 'game' ? '← Volver a la batalla' : '← Volver';
+      document.getElementById('manual-play-btn').textContent = from === 'game' ? 'Continuar misión →' : '¡Despegar! (10 Oleadas)';
+      renderManual();
+      showScreen('manual');
+    }
+
+    function closeManual() {
+      playSfx('click');
+      showScreen(manualReturnTo);
+    }
+
+    function playFromManual() {
+      if (manualReturnTo === 'game') {
+        playSfx('click');
+        showScreen('game');
+      } else {
+        startMission();
+      }
+    }
+
+    function setManualTab(idx) {
+      playSfx('click');
+      manualTab = idx;
+      renderManual();
+    }
+
+    function stepManual(dir) {
+      const n = manualTab + dir;
+      if (n >= 0 && n <= 3) setManualTab(n);
+    }
+
+    function filterManualVerbs(q) {
+      const s = q.trim().toLowerCase();
+      const tbody = document.getElementById('m-verb-tbody');
+      if (!tbody) return;
+      const rows = MANUAL_VERBS.filter(v =>
+        v[0].toLowerCase().includes(s) || v[1].toLowerCase().includes(s) || v[2].toLowerCase().includes(s)
+      );
+      tbody.innerHTML = rows.length
+        ? rows.map(v => `<tr><td>${v[0]}</td><td style="color:var(--cyan);">${v[1]}</td><td>${v[2]}</td></tr>`).join('')
+        : `<tr><td colspan="3" style="text-align:center; color:var(--text-dim);">No se encontraron verbos.</td></tr>`;
+    }
+
+    function renderManual() {
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`mtab-${i}`).classList.toggle('active', i === manualTab);
+      }
+      document.getElementById('m-prev').disabled = manualTab === 0;
+      document.getElementById('m-next').disabled = manualTab === 3;
+
+      const el = document.getElementById('manual-body');
+
+      if (manualTab === 0) {
+        el.innerHTML = `
+          <p style="margin:0 0 12px; font-weight:600; color:#cbd5e1;">
+            El <b>Present Perfect</b> conecta el <b>pasado con el presente</b>. En español suele traducirse como <i>"he comido", "has visto", "ha ganado"</i>. Se usa en 3 situaciones principales:
+          </p>
+          <div class="cockpit-sub manual-card">
+            <span class="badge-hud badge-emerald">1. Experiencias de vida (sin fecha exacta)</span>
+            <div class="ex-en">"I <span style="color:var(--cyan)">have visited</span> Oaxaca."</div>
+            <div class="ex-es">He visitado Oaxaca.</div>
+            <div class="ex-en">"<span style="color:var(--cyan)">Have</span> you ever <span style="color:var(--cyan)">eaten</span> sushi?"</div>
+            <div class="ex-es">¿Alguna vez has comido sushi?</div>
+          </div>
+          <div class="cockpit-sub manual-card">
+            <span class="badge-hud badge-amber">2. Acciones pasadas con resultado ahora</span>
+            <div class="ex-en">"She <span style="color:var(--cyan)">has lost</span> her keys."</div>
+            <div class="ex-es">Ella ha perdido sus llaves (y ahora no puede abrir).</div>
+          </div>
+          <div class="cockpit-sub manual-card" style="margin-bottom:0;">
+            <span class="badge-hud">3. Empezó en el pasado y continúa hoy</span>
+            <div class="ex-en">"We <span style="color:var(--cyan)">have lived</span> here for 5 years."</div>
+            <div class="ex-es">Hemos vivido aquí por 5 años (y seguimos viviendo aquí).</div>
+          </div>
+        `;
+      } else if (manualTab === 1) {
+        el.innerHTML = `
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-bottom:10px;">
+            <div class="cockpit-sub" style="padding:10px 12px;">
+              <div style="font-weight:700; color:#93c5fd;">I / You / We / They</div>
+              <div class="font-hud" style="font-size:1.05rem; color:var(--cyan);">have ('ve) / haven't</div>
+              <div class="ex-es" style="font-size:0.84rem;">Yo he / Tú has / Nosotros hemos / Ellos han</div>
+            </div>
+            <div class="cockpit-sub" style="padding:10px 12px;">
+              <div style="font-weight:700; color:#fca5a5;">He / She / It</div>
+              <div class="font-hud" style="font-size:1.05rem; color:var(--amber);">has ('s) / hasn't</div>
+              <div class="ex-es" style="font-size:0.84rem;">Él ha / Ella ha / Eso ha</div>
+            </div>
+          </div>
+
+          <div class="cockpit-sub manual-card">
+            <span class="badge-hud badge-emerald">(+) Afirmativa</span>
+            <div style="font-weight:700; margin-top:5px;">Sujeto + <span style="color:var(--cyan)">have / has</span> + <span style="color:var(--emerald)">Past Participle</span></div>
+            <div class="ex-en">"They <b>have finished</b> the mission."</div>
+            <div class="ex-es">Ellos han terminado la misión.</div>
+          </div>
+
+          <div class="cockpit-sub manual-card">
+            <span class="badge-hud badge-red">(-) Negativa</span>
+            <div style="font-weight:700; margin-top:5px;">Sujeto + <span style="color:var(--red)">haven't / hasn't</span> + <span style="color:var(--emerald)">Past Participle</span></div>
+            <div class="ex-en">"He <b>hasn't seen</b> that movie."</div>
+            <div class="ex-es">Él no ha visto esa película.</div>
+          </div>
+
+          <div class="cockpit-sub manual-card" style="margin-bottom:0;">
+            <span class="badge-hud">(?) Pregunta y Respuestas Cortas</span>
+            <div style="font-weight:700; margin-top:5px;"><span style="color:var(--cyan)">Have / Has</span> + Sujeto + <span style="color:var(--emerald)">Past Participle</span>?</div>
+            <div class="ex-en">"<b>Have</b> you <b>played</b> chess?" — "<b>Yes, I have.</b> / <b>No, she hasn't.</b>"</div>
+            <div class="ex-es">¿Has jugado ajedrez? — Sí, lo he hecho. / No, ella no lo ha hecho.</div>
+          </div>
+        `;
+      } else if (manualTab === 2) {
+        const kw = [
+          { w: 'ever', es: '¿Alguna vez?', pos: 'En preguntas, antes del participio.', en: 'Have you ever seen a comet?', tr: '¿Alguna vez has visto un cometa?' },
+          { w: 'never', es: 'Nunca', pos: 'En afirmativas (sin "not"), antes del participio.', en: 'He has never broken a bone.', tr: 'Él nunca se ha roto un hueso.' },
+          { w: 'already', es: 'Ya', pos: 'En afirmativas, entre have/has y el participio.', en: 'I have already done my homework.', tr: 'Ya he hecho mi tarea.' },
+          { w: 'yet', es: 'Todavía / ya', pos: 'Siempre al final de negativas y preguntas.', en: 'She hasn\'t arrived yet.', tr: 'Ella todavía no ha llegado.' },
+          { w: 'just', es: 'Acaba de...', pos: 'Entre have/has y el participio (recién ocurrió).', en: 'We have just won the match!', tr: '¡Acabamos de ganar el partido!' },
+          { w: 'for', es: 'Durante / por', pos: 'Antes de una duración (for 3 years, for two days).', en: 'They have lived here for 4 years.', tr: 'Ellos han vivido aquí por 4 años.' },
+          { w: 'since', es: 'Desde', pos: 'Antes de un punto exacto de inicio (since 2021).', en: 'I have studied English since 2022.', tr: 'He estudiado inglés desde 2022.' }
+        ];
+        el.innerHTML = `
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:8px;">
+            ${kw.map(k => `
+              <div class="cockpit-sub" style="padding:10px 12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <span class="badge-hud">${k.w}</span>
+                  <span style="font-weight:700; font-size:0.88rem; color:var(--emerald);">${k.es}</span>
+                </div>
+                <div style="font-size:0.82rem; color:var(--text-dim); margin-bottom:4px;"><b>Uso:</b> ${k.pos}</div>
+                <div class="ex-en" style="font-size:0.9rem;">"${k.en}"</div>
+                <div class="ex-es" style="font-size:0.84rem;">"${k.tr}"</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        el.innerHTML = `
+          <div class="cockpit-sub manual-card">
+            <div style="font-weight:700; color:var(--cyan); margin-bottom:3px;">Verbos Regulares vs. Irregulares</div>
+            <div style="font-size:0.9rem; font-weight:600; color:#cbd5e1;">
+              • <b>Regulares (+ed):</b> solo agrega <b>-ed</b> (<i>visit → visited, play → played</i>).<br>
+              • <b>Irregulares:</b> cambian su forma (3ª columna). Busca cualquier verbo abajo:
+            </div>
+          </div>
+          <input type="text" class="search-input" placeholder="Buscar verbo en inglés o español (ej. eat, visto)..." oninput="filterManualVerbs(this.value)" />
+          <div style="overflow-x:auto; max-height: 250px; overflow-y:auto; border:1px solid var(--hull-border); border-radius:5px;">
+            <table class="verb-table">
+              <thead><tr><th>Base</th><th>Past Participle</th><th>Significado</th></tr></thead>
+              <tbody id="m-verb-tbody"></tbody>
+            </table>
+          </div>
+        `;
+        filterManualVerbs('');
+      }
+    }
+
+    /* =========================================================================
+       3. QUESTION BANK — 44 DISTINCT QUESTIONS (11 PER CATEGORY) + ANTI-REPEAT
+       ========================================================================= */
+    const BANK = {
+      aux: [
+        { id: 'aux_1', type: 'mc', cat: 'Auxiliar', prompt: 'I ___ visited Oaxaca twice with my family.', options: ['have', 'has', 'hasn\'t', 'am'], answer: 'have', hint: 'Traducción: "He visitado Oaxaca dos veces con mi familia." Con "I" usamos HAVE.', tip: 'Con I, You, We y They usamos HAVE.', fullEn: 'I have visited Oaxaca twice with my family.', fullEs: 'He visitado Oaxaca dos veces con mi familia.' },
+        { id: 'aux_2', type: 'mc', cat: 'Auxiliar', prompt: 'She ___ finished her science project.', options: ['have', 'has', 'haven\'t', 'is'], answer: 'has', hint: 'Traducción: "Ella ha terminado su proyecto de ciencias."', tip: 'Con He, She e It usamos HAS.', fullEn: 'She has finished her science project.', fullEs: 'Ella ha terminado su proyecto de ciencias.' },
+        { id: 'aux_3', type: 'mc', cat: 'Auxiliar', prompt: 'My brother ___ eaten sushi. He doesn\'t like fish.', options: ['haven\'t', 'hasn\'t', 'have', 'doesn\'t'], answer: 'hasn\'t', hint: 'Traducción: "Mi hermano no ha comido sushi. No le gusta el pescado."', tip: '"My brother" es "He" en negativo → HASN\'T.', fullEn: 'My brother hasn\'t eaten sushi. He doesn\'t like fish.', fullEs: 'Mi hermano no ha comido sushi. No le gusta el pescado.' },
+        { id: 'aux_4', type: 'mc', cat: 'Auxiliar', prompt: '___ you ever played volleyball on the beach?', options: ['Has', 'Have', 'Did', 'Are'], answer: 'Have', hint: 'Traducción: "¿Alguna vez has jugado voleibol en la playa?"', tip: 'Las preguntas con "you" empiezan con HAVE.', fullEn: 'Have you ever played volleyball on the beach?', fullEs: '¿Alguna vez has jugado voleibol en la playa?' },
+        { id: 'aux_5', type: 'mc', cat: 'Auxiliar', prompt: 'We ___ seen the new animated movie yet.', options: ['hasn\'t', 'haven\'t', 'has', 'didn\'t'], answer: 'haven\'t', hint: 'Traducción: "Todavía no hemos visto la nueva película animada."', tip: 'Con "We" en negativo (por "yet") usamos HAVEN\'T.', fullEn: 'We haven\'t seen the new animated movie yet.', fullEs: 'Todavía no hemos visto la nueva película animada.' },
+        { id: 'aux_6', type: 'mc', cat: 'Auxiliar', prompt: '___ Sofia called you today?', options: ['Have', 'Has', 'Does', 'Is'], answer: 'Has', hint: 'Traducción: "¿Te ha llamado Sofía hoy?"', tip: '"Sofia" es "She", por eso la pregunta empieza con HAS.', fullEn: 'Has Sofia called you today?', fullEs: '¿Te ha llamado Sofía hoy?' },
+        { id: 'aux_7', type: 'mc', cat: 'Auxiliar', prompt: 'Tom and Luis ___ won three soccer medals.', options: ['has', 'have', 'hasn\'t', 'were'], answer: 'have', hint: 'Traducción: "Tom y Luis han ganado tres medallas de fútbol."', tip: '"Tom and Luis" son "They" (ellos) → HAVE.', fullEn: 'Tom and Luis have won three soccer medals.', fullEs: 'Tom y Luis han ganado tres medallas de fútbol.' },
+        { id: 'aux_8', type: 'mc', cat: 'Auxiliar', prompt: 'It ___ rained all week, so the grass is green.', options: ['have', 'has', 'haven\'t', 'was'], answer: 'has', hint: 'Traducción: "Ha llovido toda la semana, así que el pasto está verde."', tip: 'Con "It" en afirmativo usamos HAS.', fullEn: 'It has rained all week, so the grass is green.', fullEs: 'Ha llovido toda la semana, así que el pasto está verde.' },
+        { id: 'aux_9', type: 'mc', cat: 'Auxiliar', prompt: 'My parents ___ traveled to Canada before.', options: ['has', 'have', 'hasn\'t', 'are'], answer: 'have', hint: 'Traducción: "Mis padres han viajado a Canadá antes."', tip: '"My parents" equivale a "They" → HAVE.', fullEn: 'My parents have traveled to Canada before.', fullEs: 'Mis padres han viajado a Canadá antes.' },
+        { id: 'aux_10', type: 'mc', cat: 'Auxiliar', prompt: '___ your dog ever chased a squirrel?', options: ['Have', 'Has', 'Did', 'Is'], answer: 'Has', hint: 'Traducción: "¿Tu perro alguna vez ha perseguido una ardilla?"', tip: '"Your dog" es "It", así que la pregunta empieza con HAS.', fullEn: 'Has your dog ever chased a squirrel?', fullEs: '¿Tu perro alguna vez ha perseguido una ardilla?' },
+        { id: 'aux_11', type: 'mc', cat: 'Auxiliar', prompt: 'They ___ cleaned their room yet.', options: ['hasn\'t', 'haven\'t', 'have', 'aren\'t'], answer: 'haven\'t', hint: 'Traducción: "Ellos todavía no han limpiado su cuarto."', tip: 'Con "They" en negativo (por "yet") usamos HAVEN\'T.', fullEn: 'They haven\'t cleaned their room yet.', fullEs: 'Ellos todavía no han limpiado su cuarto.' }
+      ],
+      part: [
+        { id: 'part_1', type: 'mc', cat: 'Participio', prompt: 'I have ___ (eat) tacos three times this week!', options: ['ate', 'eaten', 'eating', 'eat'], answer: 'eaten', hint: 'Traducción: "¡He comido tacos tres veces esta semana!"', tip: '"Eat" es irregular: eat → ate → EATEN (comido).', fullEn: 'I have eaten tacos three times this week!', fullEs: '¡He comido tacos tres veces esta semana!' },
+        { id: 'part_2', type: 'mc', cat: 'Participio', prompt: 'She has ___ (see) a real dolphin in the ocean.', options: ['saw', 'seen', 'see', 'seeing'], answer: 'seen', hint: 'Traducción: "Ella ha visto un delfín real en el océano."', tip: '"See" es irregular: see → saw → SEEN (visto).', fullEn: 'She has seen a real dolphin in the ocean.', fullEs: 'Ella ha visto un delfín real en el océano.' },
+        { id: 'part_3', type: 'mc', cat: 'Participio', prompt: 'We have ___ (visit) the history museum.', options: ['visited', 'visit', 'visiting', 'visitted'], answer: 'visited', hint: 'Traducción: "Hemos visitado el museo de historia." (Verbo regular).', tip: '"Visit" es regular, solo agregamos -ed → VISITED.', fullEn: 'We have visited the history museum.', fullEs: 'Hemos visitado el museo de historia.' },
+        { id: 'part_4', type: 'mc', cat: 'Participio', prompt: 'He has ___ (write) a funny story for class.', options: ['wrote', 'written', 'writed', 'writing'], answer: 'written', hint: 'Traducción: "Él ha escrito una historia divertida para la clase."', tip: '"Write" es irregular: write → wrote → WRITTEN (escrito).', fullEn: 'He has written a funny story for class.', fullEs: 'Él ha escrito una historia divertida para la clase.' },
+        { id: 'part_5', type: 'mc', cat: 'Participio', prompt: 'They have ___ (buy) a new tent for camping.', options: ['buyed', 'bought', 'buying', 'buys'], answer: 'bought', hint: 'Traducción: "Ellos han comprado una tienda nueva para acampar."', tip: '"Buy" es irregular: buy → bought → BOUGHT (comprado).', fullEn: 'They have bought a new tent for camping.', fullEs: 'Ellos han comprado una tienda nueva para acampar.' },
+        { id: 'part_6', type: 'mc', cat: 'Participio', prompt: 'Have you ever ___ (be) to another country?', options: ['was', 'been', 'be', 'being'], answer: 'been', hint: 'Traducción: "¿Alguna vez has estado en otro país?"', tip: '"Be" es irregular: be → was/were → BEEN (estado).', fullEn: 'Have you ever been to another country?', fullEs: '¿Alguna vez has estado en otro país?' },
+        { id: 'part_7', type: 'mc', cat: 'Participio', prompt: 'Oh no! Lucas has ___ (break) his sunglasses.', options: ['broke', 'broken', 'breaked', 'breaking'], answer: 'broken', hint: 'Traducción: "¡Oh no! Lucas ha roto sus lentes de sol."', tip: '"Break" es irregular: break → broke → BROKEN (roto).', fullEn: 'Oh no! Lucas has broken his sunglasses.', fullEs: '¡Oh no! Lucas ha roto sus lentes de sol.' },
+        { id: 'part_8', type: 'mc', cat: 'Participio', prompt: 'My mom has ___ (make) delicious pancakes today.', options: ['maked', 'made', 'making', 'make'], answer: 'made', hint: 'Traducción: "Mi mamá ha hecho hotcakes deliciosos hoy."', tip: '"Make" es irregular: make → made → MADE (hecho).', fullEn: 'My mom has made delicious pancakes today.', fullEs: 'Mi mamá ha hecho hotcakes deliciosos hoy.' },
+        { id: 'part_9', type: 'mc', cat: 'Participio', prompt: 'I have ___ (speak) with the teacher about the exam.', options: ['spoke', 'spoken', 'speaked', 'speaking'], answer: 'spoken', hint: 'Traducción: "He hablado con la maestra sobre el examen."', tip: '"Speak" es irregular: speak → spoke → SPOKEN (hablado).', fullEn: 'I have spoken with the teacher about the exam.', fullEs: 'He hablado con la maestra sobre el examen.' },
+        { id: 'part_10', type: 'mc', cat: 'Participio', prompt: 'She has ___ (take) fifty photos of the sunset.', options: ['took', 'taken', 'taked', 'taking'], answer: 'taken', hint: 'Traducción: "Ella ha tomado cincuenta fotos del atardecer."', tip: '"Take" es irregular: take → took → TAKEN (tomado).', fullEn: 'She has taken fifty photos of the sunset.', fullEs: 'Ella ha tomado cincuenta fotos del atardecer.' },
+        { id: 'part_11', type: 'mc', cat: 'Participio', prompt: 'We have ___ (drink) all the orange juice.', options: ['drank', 'drunk', 'drinked', 'drinking'], answer: 'drunk', hint: 'Traducción: "Nos hemos bebido todo el jugo de naranja."', tip: '"Drink" es irregular: drink → drank → DRUNK (bebido).', fullEn: 'We have drunk all the orange juice.', fullEs: 'Nos hemos bebido todo el jugo de naranja.' }
+      ],
+      time: [
+        { id: 'time_1', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'Have you ___ ridden a horse?', options: ['ever', 'never', 'yet', 'since'], answer: 'ever', hint: 'Traducción: "¿Alguna vez has montado a caballo?"', tip: 'Usamos EVER en preguntas para decir "¿alguna vez?".', fullEn: 'Have you ever ridden a horse?', fullEs: '¿Alguna vez has montado a caballo?' },
+        { id: 'time_2', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'She hasn\'t finished her lunch ___.', options: ['already', 'just', 'yet', 'never'], answer: 'yet', hint: 'Traducción: "Ella todavía no ha terminado su almuerzo."', tip: 'YET va siempre al final de negativas y preguntas.', fullEn: 'She hasn\'t finished her lunch yet.', fullEs: 'Ella todavía no ha terminado su almuerzo.' },
+        { id: 'time_3', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'We have lived in this town ___ 2020.', options: ['for', 'since', 'yet', 'ever'], answer: 'since', hint: 'Traducción: "Hemos vivido en este pueblo desde 2020."', tip: 'Usamos SINCE con un punto exacto de inicio (2020).', fullEn: 'We have lived in this town since 2020.', fullEs: 'Hemos vivido en este pueblo desde 2020.' },
+        { id: 'time_4', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'They have been best friends ___ five years.', options: ['since', 'for', 'already', 'just'], answer: 'for', hint: 'Traducción: "Ellos han sido mejores amigos por cinco años."', tip: 'Usamos FOR para indicar una duración (five years).', fullEn: 'They have been best friends for five years.', fullEs: 'Ellos han sido mejores amigos por cinco años.' },
+        { id: 'time_5', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'I have ___ done my homework. Now I can play!', options: ['yet', 'already', 'ever', 'since'], answer: 'already', hint: 'Traducción: "Ya he hecho mi tarea. ¡Ahora puedo jugar!"', tip: 'Usamos ALREADY ("ya") en oraciones afirmativas.', fullEn: 'I have already done my homework. Now I can play!', fullEs: 'Ya he hecho mi tarea. ¡Ahora puedo jugar!' },
+        { id: 'time_6', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'He has ___ been to Japan, but he wants to go.', options: ['ever', 'never', 'yet', 'for'], answer: 'never', hint: 'Traducción: "Él nunca ha estado en Japón, pero quiere ir."', tip: 'NEVER significa "nunca" y se usa con verbo en afirmativo.', fullEn: 'He has never been to Japan, but he wants to go.', fullEs: 'Él nunca ha estado en Japón, pero quiere ir.' },
+        { id: 'time_7', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'Look! Our team has ___ scored a goal a second ago!', options: ['yet', 'just', 'ever', 'since'], answer: 'just', hint: 'Traducción: "¡Mira! ¡Nuestro equipo acaba de anotar un gol!"', tip: 'Usamos JUST para acciones que acaban de ocurrir.', fullEn: 'Look! Our team has just scored a goal a second ago!', fullEs: '¡Mira! ¡Nuestro equipo acaba de anotar un gol hace un segundo!' },
+        { id: 'time_8', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'Has the bus arrived ___?', options: ['already', 'just', 'yet', 'never'], answer: 'yet', hint: 'Traducción: "¿Ya llegó el autobús?"', tip: 'En preguntas, YET va al final y significa "ya / todavía".', fullEn: 'Has the bus arrived yet?', fullEs: '¿Ya llegó el autobús?' },
+        { id: 'time_9', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'I have studied English ___ Monday.', options: ['for', 'since', 'already', 'ever'], answer: 'since', hint: 'Traducción: "He estudiado inglés desde el lunes."', tip: 'Usamos SINCE antes de un día o fecha de inicio (Monday).', fullEn: 'I have studied English since Monday.', fullEs: 'He estudiado inglés desde el lunes.' },
+        { id: 'time_10', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'She has played the guitar ___ three months.', options: ['since', 'for', 'yet', 'ever'], answer: 'for', hint: 'Traducción: "Ella ha tocado la guitarra por tres meses."', tip: 'Usamos FOR con periodos de tiempo (three months).', fullEn: 'She has played the guitar for three months.', fullEs: 'Ella ha tocado la guitarra por tres meses.' },
+        { id: 'time_11', type: 'mc', cat: 'Palabra de Tiempo', prompt: 'Have you ___ tried skydiving?', options: ['ever', 'never', 'yet', 'for'], answer: 'ever', hint: 'Traducción: "¿Alguna vez has probado el paracaidismo?"', tip: 'En preguntas sobre experiencias usamos EVER.', fullEn: 'Have you ever tried skydiving?', fullEs: '¿Alguna vez has probado el paracaidismo?' }
+      ],
+      build: [
+        { id: 'build_1', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una oración afirmativa (+):', words: ['I', 'have', 'visited', 'Oaxaca.'], hint: 'Traducción: "He visitado Oaxaca."', tip: 'Orden: Sujeto (I) + have + Participio (visited) + complemento.', fullEn: 'I have visited Oaxaca.', fullEs: 'He visitado Oaxaca.' },
+        { id: 'build_2', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una pregunta (?):', words: ['Have', 'you', 'ever', 'eaten', 'sushi?'], hint: 'Traducción: "¿Alguna vez has comido sushi?"', tip: 'Orden: Have + Sujeto (you) + ever + Participio (eaten) + sushi?', fullEn: 'Have you ever eaten sushi?', fullEs: '¿Alguna vez has comido sushi?' },
+        { id: 'build_3', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una oración negativa (-):', words: ['She', 'hasn\'t', 'finished', 'her', 'homework', 'yet.'], hint: 'Traducción: "Ella todavía no ha terminado su tarea."', tip: 'Orden: Sujeto + hasn\'t + Participio + complemento + yet.', fullEn: 'She hasn\'t finished her homework yet.', fullEs: 'Ella todavía no ha terminado su tarea.' },
+        { id: 'build_4', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una oración afirmativa (+):', words: ['He', 'has', 'never', 'been', 'to', 'Paris.'], hint: 'Traducción: "Él nunca ha estado en París."', tip: 'Orden: He + has + never + been + to Paris.', fullEn: 'He has never been to Paris.', fullEs: 'Él nunca ha estado en París.' },
+        { id: 'build_5', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una oración afirmativa (+):', words: ['They', 'have', 'just', 'won', 'the', 'game!'], hint: 'Traducción: "¡Ellos acaban de ganar el juego!"', tip: 'Orden: They + have + just + won + the game!', fullEn: 'They have just won the game!', fullEs: '¡Ellos acaban de ganar el juego!' },
+        { id: 'build_6', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una pregunta (?):', words: ['Has', 'she', 'seen', 'that', 'movie?'], hint: 'Traducción: "¿Ha visto ella esa película?"', tip: 'En preguntas con "she": Has + she + Participio (seen) + that movie?', fullEn: 'Has she seen that movie?', fullEs: '¿Ha visto ella esa película?' },
+        { id: 'build_7', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una oración afirmativa (+):', words: ['We', 'have', 'lived', 'here', 'for', 'five', 'years.'], hint: 'Traducción: "Hemos vivido aquí por cinco años."', tip: 'Orden: We + have + lived + here + for five years.', fullEn: 'We have lived here for five years.', fullEs: 'Hemos vivido aquí por cinco años.' },
+        { id: 'build_8', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una oración afirmativa (+):', words: ['She', 'has', 'lost', 'her', 'keys.'], hint: 'Traducción: "Ella ha perdido sus llaves."', tip: 'Orden: Sujeto (She) + has + Participio (lost) + her keys.', fullEn: 'She has lost her keys.', fullEs: 'Ella ha perdido sus llaves.' },
+        { id: 'build_9', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una oración afirmativa (+):', words: ['I', 'have', 'already', 'done', 'my', 'homework.'], hint: 'Traducción: "Ya he hecho mi tarea."', tip: 'Orden: I + have + already + done + my homework.', fullEn: 'I have already done my homework.', fullEs: 'Ya he hecho mi tarea.' },
+        { id: 'build_10', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una oración negativa (-):', words: ['We', 'haven\'t', 'bought', 'the', 'tickets', 'yet.'], hint: 'Traducción: "Todavía no hemos comprado los boletos."', tip: 'Orden: We + haven\'t + bought + the tickets + yet.', fullEn: 'We haven\'t bought the tickets yet.', fullEs: 'Todavía no hemos comprado los boletos.' },
+        { id: 'build_11', type: 'build', cat: 'Armar Oración', prompt: 'Ordena las palabras para formar una pregunta (?):', words: ['Have', 'they', 'ever', 'visited', 'Mexico?'], hint: 'Traducción: "¿Alguna vez han visitado México?"', tip: 'Orden: Have + they + ever + visited + Mexico?', fullEn: 'Have they ever visited Mexico?', fullEs: '¿Alguna vez han visitado México?' }
+      ]
+    };
+
+    /* Anti-Repeat Persistent State */
+    const usedQuestionIds = new Set();
+    let lastMissionIds = new Set();
+    let missionNumber = 0;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /**
+     * Picks `count` fresh questions from `categoryKey`:
+     * 1. Strictly prefers questions NOT in `usedQuestionIds`.
+     * 2. If a category runs low, recycles ONLY questions NOT in `lastMissionIds`
+     *    so back-to-back missions NEVER share questions.
+     */
+    function pickFreshFromCategory(categoryKey, count) {
+      const pool = BANK[categoryKey];
+      let fresh = shuffle(pool.filter(q => !usedQuestionIds.has(q.id)));
+
+      if (fresh.length >= count) {
+        return fresh.slice(0, count);
+      }
+
+      // Take all remaining unused first
+      const picked = [...fresh];
+      const pickedIds = new Set(picked.map(q => q.id));
+
+      // Clear this category's old IDs from usedQuestionIds to recycle cleanly
+      pool.forEach(q => usedQuestionIds.delete(q.id));
+
+      // Fill remainder excluding lastMissionIds and already picked
+      const recyclable = shuffle(pool.filter(q => !lastMissionIds.has(q.id) && !pickedIds.has(q.id)));
+      for (const q of recyclable) {
+        if (picked.length < count) {
+          picked.push(q);
+          pickedIds.add(q.id);
+        }
+      }
+
+      // Ultimate safety fallback if needed
+      if (picked.length < count) {
+        const rest = shuffle(pool.filter(q => !pickedIds.has(q.id)));
+        for (const q of rest) {
+          if (picked.length < count) picked.push(q);
+        }
+      }
+      return picked;
+    }
+
+    function generateMissionQuestions() {
+      // 3 aux + 3 part + 2 time + 2 build = 10 mixed waves
+      const chosen = [
+        ...pickFreshFromCategory('aux', 3),
+        ...pickFreshFromCategory('part', 3),
+        ...pickFreshFromCategory('time', 2),
+        ...pickFreshFromCategory('build', 2)
+      ];
+
+      // Mark all 10 as used and record as lastMissionIds
+      const currentIds = new Set();
+      chosen.forEach(q => {
+        usedQuestionIds.add(q.id);
+        currentIds.add(q.id);
+      });
+      lastMissionIds = currentIds;
+
+      return shuffle(chosen);
+    }
+
+    /* =========================================================================
+       4. GAMEPLAY ENGINE (EXACTLY 3 SHIELDS, 10 WAVES, GAME OVER ON 0 SHIELDS)
+       ========================================================================= */
+    const MAX_SHIELDS = 3;
+    let activeScreen = 'menu';
+    let runQuestions = [];
+    let waveIdx = 0;
+    let shields = MAX_SHIELDS;
+    let score = 0;
+    let correctCount = 0;
+    let combo = 0;
+    let log = [];
+    let locked = false;
+    let missionFailed = false;
+
+    let buildSelected = [];
+    let buildPool = [];
+
+    function showScreen(name) {
+      activeScreen = name;
+      ['menu', 'manual', 'game', 'results'].forEach(s => {
+        document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
+      });
+      setTimeout(resizeCanvases, 25);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startMission() {
+      playSfx('click');
+      missionNumber++;
+      runQuestions = generateMissionQuestions();
+      waveIdx = 0;
+      shields = MAX_SHIELDS;
+      score = 0;
+      correctCount = 0;
+      combo = 0;
+      log = [];
+      locked = false;
+      missionFailed = false;
+
+      resetBattlefield();
+      showScreen('game');
+      renderWave();
+    }
+
+    function renderHUD() {
+      // Exactly 3 glowing cyan shield cells
+      const sEl = document.getElementById('hud-shields');
+      let html = '';
+      for (let i = 0; i < MAX_SHIELDS; i++) {
+        const active = i < shields;
+        html += `<div class="shield-cell ${active ? '' : 'lost'}" title="${active ? 'Escudo activo' : 'Escudo destruido'}">
+          <svg width="15" height="16" viewBox="0 0 18 20" fill="none">
+            <path d="M9 1L16 4V9.5C16 14.2 13 17.5 9 19C5 17.5 2 14.2 2 9.5V4L9 1Z" fill="${active ? '#00e5ff' : '#334155'}" stroke="${active ? '#e0faff' : '#1e293b'}" stroke-width="1.5"/>
+          </svg>
+        </div>`;
+      }
+      sEl.innerHTML = html;
+
+      document.getElementById('hud-score').textContent = score;
+      document.getElementById('hud-mission').textContent = `Misión #${missionNumber}`;
+
+      // 10-Wave Progress Strip
+      const wEl = document.getElementById('hud-waves');
+      wEl.innerHTML = Array.from({ length: 10 }, (_, i) => {
+        let cls = 'wave-pip';
+        if (i < log.length) cls += log[i].ok ? ' ok' : ' bad';
+        else if (i === waveIdx && !missionFailed) cls += ' active';
+        return `<div class="${cls}">${i === 9 ? 'B' : i + 1}</div>`;
+      }).join('');
+
+      document.getElementById('boss-banner').classList.toggle('hidden', waveIdx !== 9);
+    }
+
+    function renderWave() {
+      locked = false;
+      const q = runQuestions[waveIdx];
+      renderHUD();
+
+      if (waveIdx === 9) playSfx('boss');
+
+      document.getElementById('q-cat').textContent = waveIdx === 9 ? `JEFE • ${q.cat}` : q.cat;
+      document.getElementById('q-wave-label').textContent = `Oleada ${waveIdx + 1} de 10`;
+
+      const hintEl = document.getElementById('q-hint');
+      hintEl.classList.add('hidden');
+      hintEl.textContent = q.hint;
+
+      document.getElementById('fb-banner').classList.add('hidden');
+
+      if (q.type === 'mc') {
+        document.getElementById('q-prompt').innerHTML = q.prompt.replace('___', '<span class="q-blank">___</span>');
+        document.getElementById('mc-wrap').classList.remove('hidden');
+        document.getElementById('build-wrap').classList.add('hidden');
+
+        // Freshly shuffle multiple-choice options every wave
+        const opts = shuffle(q.options);
+        document.getElementById('mc-wrap').innerHTML = opts.map((opt, idx) => `
+          <button class="btn-tac mc-btn" data-opt="${opt.replace(/"/g, '&quot;')}" onclick="pickMC(this, '${opt.replace(/'/g, "\\'")}')">
+            <span>${opt}</span>
+            <span class="kbd-key">${idx + 1}</span>
+          </button>
+        `).join('');
+      } else {
+        document.getElementById('q-prompt').textContent = q.prompt;
+        document.getElementById('mc-wrap').classList.add('hidden');
+        document.getElementById('build-wrap').classList.remove('hidden');
+        document.getElementById('btn-build-fire').disabled = false;
+
+        buildSelected = [];
+        buildPool = shuffle(q.words.map((w, i) => ({ id: i, text: w })));
+        renderBuild();
+      }
+    }
+
+    function toggleHint() {
+      playSfx('click');
+      document.getElementById('q-hint').classList.toggle('hidden');
+    }
+
+    function pickMC(btn, val) {
+      if (locked) return;
+      const q = runQuestions[waveIdx];
+      const ok = val === q.answer;
+      document.querySelectorAll('.mc-btn').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.opt === q.answer) b.classList.add('is-correct');
+        else if (b === btn && !ok) b.classList.add('is-wrong');
+      });
+      resolveWave(ok, val, q);
+    }
+
+    function renderBuild() {
+      const tray = document.getElementById('build-tray');
+      const bank = document.getElementById('build-bank');
+
+      tray.innerHTML = buildSelected.length === 0
+        ? '<span style="color:var(--text-dim); font-size:0.88rem; font-weight:600;">Toca las palabras de abajo en orden para cargar el cañón...</span>'
+        : buildSelected.map((w, i) => `<button class="btn-tac btn-cyan word-chip" ${locked ? 'disabled' : ''} onclick="remBuild(${i})">${w.text}</button>`).join('');
+
+      const used = new Set(buildSelected.map(w => w.id));
+      bank.innerHTML = buildPool.map(w => `<button class="btn-tac word-chip" ${used.has(w.id) || locked ? 'disabled' : ''} onclick="addBuild(${w.id})">${w.text}</button>`).join('');
+    }
+
+    function addBuild(id) {
+      if (locked) return;
+      playSfx('click');
+      const item = buildPool.find(w => w.id === id);
+      if (item && !buildSelected.some(s => s.id === id)) {
+        buildSelected.push(item);
+        renderBuild();
+      }
+    }
+
+    function remBuild(idx) {
+      if (locked) return;
+      playSfx('click');
+      buildSelected.splice(idx, 1);
+      renderBuild();
+    }
+
+    function clearBuild() {
+      if (locked) return;
+      playSfx('click');
+      buildSelected = [];
+      renderBuild();
+    }
+
+    function checkBuild() {
+      if (locked || buildSelected.length === 0) return;
+      const q = runQuestions[waveIdx];
+      const built = buildSelected.map(w => w.text).join(' ');
+      document.getElementById('btn-build-fire').disabled = true;
+      resolveWave(built === q.words.join(' '), built, q);
+    }
+
+    function resolveWave(ok, userAns, q) {
+      locked = true;
+      log.push({ ok, cat: q.cat, userAns, fullEn: q.fullEn, fullEs: q.fullEs, tip: q.tip });
+
+      const fb = document.getElementById('fb-banner');
+      const fbTitle = document.getElementById('fb-title');
+      const fbSent = document.getElementById('fb-sentence');
+      const fbTip = document.getElementById('fb-tip');
+      const btnNext = document.getElementById('btn-next');
+
+      if (ok) {
+        correctCount++;
+        combo++;
+        const pts = (waveIdx === 9 ? 300 : 100) + (combo > 1 ? combo * 25 : 0);
+        score += pts;
+        playSfx('laser');
+        setTimeout(() => playSfx('explosion'), 160);
+        triggerHyperLaser(waveIdx === 9, `+${pts}${combo > 1 ? ' COMBO x' + combo : ''}`);
+
+        fb.className = 'fb-banner ok';
+        fbTitle.style.color = 'var(--emerald)';
+        fbTitle.textContent = waveIdx === 9
+          ? `¡THE CHRONO DREADNOUGHT DESTRUIDO! (+${pts} PTS)`
+          : `¡Blanco destruido! (+${pts} PTS)`;
+        btnNext.textContent = waveIdx === 9 ? 'Ver Reporte de Misión →' : 'Siguiente oleada →';
+      } else {
+        combo = 0;
+        shields = Math.max(0, shields - 1);
+        playSfx('shieldHit');
+        triggerEnemyBlast(shields === 0);
+
+        const consoleEl = document.getElementById('q-console');
+        consoleEl.classList.remove('shake');
+        void consoleEl.offsetWidth;
+        consoleEl.classList.add('shake');
+
+        fb.className = 'fb-banner bad';
+        fbTitle.style.color = 'var(--red)';
+
+        if (shields === 0) {
+          missionFailed = true;
+          setTimeout(() => playSfx('gameover'), 240);
+          fbTitle.textContent = '¡ESCUDOS AGOTADOS! Nave fuera de combate';
+          btnNext.textContent = 'Ver Reporte de Misión →';
+        } else {
+          fbTitle.textContent = `¡Impacto en escudos! Quedan ${shields} ${shields === 1 ? 'escudo' : 'escudos'}`;
+          btnNext.textContent = waveIdx === 9 ? 'Ver Reporte de Misión →' : 'Siguiente oleada →';
+        }
+      }
+
+      fbSent.innerHTML = `"${q.fullEn}" <span style="color:#fde68a; font-weight:600;">— ${q.fullEs}</span>`;
+      fbTip.textContent = q.tip;
+      fb.classList.remove('hidden');
+      renderHUD();
+    }
+
+    function nextWave() {
+      playSfx('click');
+      if (missionFailed || waveIdx >= 9) {
+        showDebrief();
+      } else {
+        waveIdx++;
+        spawnNextWaveEnemy();
+        renderWave();
+      }
+    }
+
+    function showDebrief() {
+      const badge = document.getElementById('res-status-badge');
+      const heading = document.getElementById('res-heading');
+      const msg = document.getElementById('res-msg');
+
+      document.getElementById('res-hits').textContent = `${correctCount} / ${log.length}`;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-waves').textContent = `${log.length} / 10`;
+
+      if (missionFailed) {
+        badge.className = 'badge-hud badge-red';
+        badge.textContent = 'ESCUDOS AGOTADOS';
+        heading.textContent = 'MISIÓN FALLIDA — ESCUDOS AGOTADOS';
+        heading.style.color = 'var(--red)';
+        msg.textContent = `Tu caza resistió hasta la oleada ${log.length}. Revisa tus errores abajo o consulta el Manual de Vuelo y despega en una nueva misión con preguntas distintas.`;
+      } else {
+        playSfx('win');
+        let rank = 'RANGO C';
+        let rCls = 'badge-hud';
+        let mTxt = '¡Misión completada! Repasa los detalles abajo para perfeccionar tu puntería en Present Perfect.';
+        if (correctCount === 10) {
+          rank = 'RANGO S — PILOTO AS';
+          rCls = 'badge-hud badge-amber';
+          mTxt = '¡Impecable! Destruiste todas las oleadas y a The Chrono Dreadnought sin fallar ni un solo disparo.';
+        } else if (correctCount >= 8) {
+          rank = 'RANGO A — COMANDANTE';
+          rCls = 'badge-hud badge-emerald';
+          mTxt = '¡Excelente vuelo! Dominas muy bien el Present Perfect.';
+        } else if (correctCount >= 6) {
+          rank = 'RANGO B — PILOTO';
+          rCls = 'badge-hud';
+          mTxt = '¡Buen trabajo! Sobreviviste al escuadrón enemigo. Repasa tus errores para alcanzar el Rango S.';
+        }
+        badge.className = rCls;
+        badge.textContent = rank;
+        heading.textContent = '¡MISIÓN CUMPLIDA!';
+        heading.style.color = 'var(--emerald)';
+        msg.textContent = mTxt;
+      }
+
+      const rev = document.getElementById('rev-list');
+      rev.classList.add('hidden');
+      document.getElementById('rev-arrow').textContent = '▼';
+
+      const items = log.map((item, i) => ({ ...item, num: i + 1 }));
+      items.sort((a, b) => Number(a.ok) - Number(b.ok));
+
+      rev.innerHTML = items.map(it => `
+        <div class="cockpit-sub review-card ${it.ok ? '' : 'bad'}">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span class="font-hud" style="font-size:0.75rem; color:var(--text-dim); text-transform:uppercase;">Oleada ${it.num} • ${it.cat}</span>
+            <span class="badge-hud ${it.ok ? 'badge-emerald' : 'badge-red'}">${it.ok ? 'Acierto' : 'Fallo'}</span>
+          </div>
+          <div style="font-weight:700; color:#ffffff;">${it.fullEn}</div>
+          <div style="font-weight:600; font-size:0.88rem; color:#fde68a; margin-bottom:3px;">${it.fullEs}</div>
+          ${!it.ok ? `<div style="font-size:0.84rem; color:#fca5a5; font-weight:600;">Tu respuesta: "${it.userAns}"</div>` : ''}
+          <div style="font-size:0.84rem; color:var(--cyan); font-weight:600;">${it.tip}</div>
+        </div>
+      `).join('');
+
+      showScreen('results');
+    }
+
+    function toggleReview() {
+      playSfx('click');
+      const rev = document.getElementById('rev-list');
+      const hidden = rev.classList.toggle('hidden');
+      document.getElementById('rev-arrow').textContent = hidden ? '▼' : '▲';
+    }
+
+    /* =========================================================================
+       5. INTERACTIVE SHOOT 'EM UP SPACE BATTLEFIELD (<canvas>)
+       ========================================================================= */
+    const bgCanvas = document.getElementById('bgCanvas');
+    const gameCanvas = document.getElementById('gameCanvas');
+    let tick = 0;
+
+    // Multi-layer Starfield
+    const bgStars = Array.from({ length: 75 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      s: 0.6 + Math.random() * 1.8,
+      v: 0.3 + Math.random() * 1.6
+    }));
+
+    const ENEMY_TYPES = [
+      { name: 'Scout', color: '#38bdf8', accent: '#0284c7', size: 18 },
+      { name: 'Interceptor', color: '#f97316', accent: '#c2410c', size: 20 },
+      { name: 'Drone', color: '#a855f7', accent: '#6b21a8', size: 18 },
+      { name: 'Frigate', color: '#22c55e', accent: '#15803d', size: 22 },
+      { name: 'Gunship', color: '#ef4444', accent: '#991b1b', size: 24 },
+      { name: 'Viper', color: '#eab308', accent: '#a16207', size: 20 },
+      { name: 'Corvette', color: '#ec4899', accent: '#9d174d', size: 22 },
+      { name: 'Destroyer', color: '#14b8a6', accent: '#0f766e', size: 24 },
+      { name: 'Cruiser', color: '#f43f5e', accent: '#9f1239', size: 25 },
+      { name: 'DREADNOUGHT', color: '#ff3b5c', accent: '#ffb703', size: 42 }
+    ];
+
+    const bf = {
+      shipY: 0.5,
+      targetY: 0.5,
+      keysUp: false,
+      keysDown: false,
+      shipDead: false,
+      shieldFlash: 0,
+      laserTimer: 0,
+      enemyBoltTimer: 0,
+      enemyAlive: true,
+      enemyHp: 1,
+      enemyY: 0.5,
+      warpSpeed: 1,
+      pulses: [],
+      particles: [],
+      floaters: []
+    };
+
+    function resetBattlefield() {
+      bf.shipY = 0.5;
+      bf.targetY = 0.5;
+      bf.shipDead = false;
+      bf.shieldFlash = 0;
+      bf.laserTimer = 0;
+      bf.enemyBoltTimer = 0;
+      bf.enemyAlive = true;
+      bf.enemyHp = 1;
+      bf.warpSpeed = 1;
+      bf.pulses = [];
+      bf.particles = [];
+      bf.floaters = [];
+    }
+
+    function spawnNextWaveEnemy() {
+      bf.enemyAlive = true;
+      bf.enemyHp = 1;
+      bf.warpSpeed = 4.5;
+    }
+
+    function spawnExplosion(x, y, colors, count) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 1.4 + Math.random() * 4.5;
+        bf.particles.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          size: 2 + Math.random() * 4,
+          color: colors[i % colors.length],
+          life: 24 + Math.random() * 22
+        });
+      }
+    }
+
+    function triggerHyperLaser(isBoss, scoreText) {
+      bf.laserTimer = 28;
+      bf.enemyAlive = false;
+      bf.enemyHp = 0;
+      const w = gameCanvas.width || 600;
+      const h = gameCanvas.height || 200;
+      const ex = w * 0.78;
+      const ey = h * bf.enemyY;
+      spawnExplosion(ex, ey, ['#00e5ff', '#ffb703', '#ff3b5c', '#ffffff'], isBoss ? 52 : 24);
+      bf.floaters.push({ x: ex, y: ey - 14, text: scoreText, color: '#2ee59d', life: 45 });
+    }
+
+    function triggerEnemyBlast(fatal) {
+      bf.enemyBoltTimer = 22;
+      bf.shieldFlash = 26;
+      const w = gameCanvas.width || 600;
+      const h = gameCanvas.height || 200;
+      const sx = w * 0.16;
+      const sy = h * bf.shipY;
+      if (fatal) {
+        bf.shipDead = true;
+        spawnExplosion(sx, sy, ['#ff3b5c', '#ffb703', '#ffffff', '#00e5ff'], 48);
+        bf.floaters.push({ x: sx + 30, y: sy - 16, text: 'ESCUDOS 0!', color: '#ff3b5c', life: 55 });
+      } else {
+        spawnExplosion(sx + 12, sy, ['#ff3b5c', '#00e5ff', '#ffffff'], 16);
+        bf.floaters.push({ x: sx + 22, y: sy - 16, text: '-1 ESCUDO', color: '#ff3b5c', life: 42 });
+      }
+    }
+
+    /* Touch & Mouse Drag to Pilot Starwing */
+    function handlePointerMove(clientY) {
+      const rect = gameCanvas.getBoundingClientRect();
+      if (!rect.height) return;
+      const rel = (clientY - rect.top) / rect.height;
+      bf.targetY = Math.max(0.14, Math.min(0.86, rel));
+    }
+
+    let dragging = false;
+    gameCanvas.addEventListener('pointerdown', (e) => { dragging = true; handlePointerMove(e.clientY); });
+    window.addEventListener('pointermove', (e) => { if (dragging) handlePointerMove(e.clientY); });
+    window.addEventListener('pointerup', () => { dragging = false; });
+
+    /* PC Keyboard Controls */
+    document.addEventListener('keydown', (e) => {
+      if (activeScreen !== 'game') return;
+      const k = e.key.toLowerCase();
+      if (k === 'arrowup' || k === 'w') { bf.keysUp = true; e.preventDefault(); }
+      if (k === 'arrowdown' || k === 's') { bf.keysDown = true; e.preventDefault(); }
+      if (k === 'h') { toggleHint(); return; }
+      if (e.key === 'Enter' && locked) { e.preventDefault(); nextWave(); return; }
+      if (!locked && runQuestions[waveIdx]?.type === 'mc') {
+        const n = parseInt(e.key, 10);
+        if (n >= 1 && n <= 4) {
+          const btns = document.querySelectorAll('.mc-btn');
+          if (btns[n - 1] && !btns[n - 1].disabled) btns[n - 1].click();
+        }
+      }
+    });
+    document.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowup' || k === 'w') bf.keysUp = false;
+      if (k === 'arrowdown' || k === 's') bf.keysDown = false;
+    });
+
+    function resizeCanvases() {
+      [bgCanvas, gameCanvas].forEach(c => {
+        if (!c) return;
+        const rect = c === bgCanvas
+          ? { width: window.innerWidth, height: window.innerHeight }
+          : c.parentElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        c.width = Math.floor(rect.width);
+        c.height = Math.floor(rect.height);
+      });
+    }
+
+    function drawStarwing(ctx, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Engine Thruster Flame
+      const flame = 10 + Math.sin(tick * 0.8) * 5;
+      ctx.fillStyle = '#00e5ff';
+      ctx.beginPath();
+      ctx.moveTo(-16, -4);
+      ctx.lineTo(-16 - flame, 0);
+      ctx.lineTo(-16, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Wings
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.lineTo(-12, -15);
+      ctx.lineTo(-16, -6);
+      ctx.lineTo(-16, 6);
+      ctx.lineTo(-12, 15);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cyan Wing Stripes
+      ctx.fillStyle = '#00e5ff';
+      ctx.fillRect(-10, -10, 10, 3);
+      ctx.fillRect(-10, 7, 10, 3);
+
+      // Cockpit Canopy
+      ctx.fillStyle = '#ffb703';
+      ctx.beginPath();
+      ctx.ellipse(3, 0, 7, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shield Bubble Flash on Hit
+      if (bf.shieldFlash > 0) {
+        ctx.strokeStyle = `rgba(255, 59, 92, ${bf.shieldFlash / 26})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawEnemyShip(ctx, x, y, enemy, isBoss) {
+      ctx.save();
+      ctx.translate(x, y);
+      const s = enemy.size;
+
+      if (isBoss) {
+        // THE CHRONO DREADNOUGHT (Massive Multi-Turret Boss)
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = enemy.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-s * 1.1, 0);
+        ctx.lineTo(-s * 0.4, -s * 0.85);
+        ctx.lineTo(s * 0.9, -s * 0.65);
+        ctx.lineTo(s * 0.9, s * 0.65);
+        ctx.lineTo(-s * 0.4, s * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Reactor Core
+        ctx.fillStyle = '#ffb703';
+        ctx.beginPath();
+        ctx.arc(-6, 0, 10 + Math.sin(tick * 0.2) * 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Twin Turrets
+        ctx.fillStyle = '#ff3b5c';
+        ctx.fillRect(-s * 0.9, -s * 0.55, 16, 6);
+        ctx.fillRect(-s * 0.9, s * 0.55 - 6, 16, 6);
+
+        // Boss HP Bar
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-36, -s - 12, 72, 6);
+        ctx.fillStyle = '#ff3b5c';
+        ctx.fillRect(-35, -s - 11, 70 * bf.enemyHp, 4);
+      } else {
+        ctx.fillStyle = enemy.accent;
+        ctx.strokeStyle = enemy.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-s, 0);
+        ctx.lineTo(s * 0.6, -s * 0.72);
+        ctx.lineTo(s * 0.3, 0);
+        ctx.lineTo(s * 0.6, s * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-s * 0.2, 0, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function loop() {
+      tick++;
+
+      // 1. Background Starfield
+      if (bgCanvas.width > 0) {
+        const ctx = bgCanvas.getContext('2d');
+        const w = bgCanvas.width, h = bgCanvas.height;
+        ctx.fillStyle = '#070b12';
+        ctx.fillRect(0, 0, w, h);
+
+        for (const st of bgStars) {
+          st.x -= (st.v * 0.0008);
+          if (st.x < 0) { st.x = 1; st.y = Math.random(); }
+          ctx.fillStyle = st.s > 1.8 ? '#00e5ff' : 'rgba(241, 245, 249, 0.75)';
+          ctx.fillRect(st.x * w, st.y * h, st.s, st.s);
+        }
+      }
+
+      // 2. Gameplay Battlefield
+      if (activeScreen === 'game' && gameCanvas.width > 0) {
+        const ctx = gameCanvas.getContext('2d');
+        const w = gameCanvas.width, h = gameCanvas.height;
+
+        // Space Gradient + Distant Planet
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#050911');
+        g.addColorStop(1, '#0d192b');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Distant Planet Silhouette
+        ctx.fillStyle = 'rgba(0, 229, 255, 0.08)';
+        ctx.beginPath();
+        ctx.arc(w * 0.78, h * 0.25, h * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Parallax Stars with Warp Decay
+        bf.warpSpeed += (1 - bf.warpSpeed) * 0.06;
+        for (const st of bgStars) {
+          const sx = ((st.x * w - tick * st.v * bf.warpSpeed) % w + w) % w;
+          const sy = st.y * h;
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.7)';
+          ctx.fillRect(sx, sy, st.s * bf.warpSpeed * 1.4, st.s);
+        }
+
+        // Player Movement
+        if (bf.keysUp) bf.targetY = Math.max(0.14, bf.targetY - 0.032);
+        if (bf.keysDown) bf.targetY = Math.min(0.86, bf.targetY + 0.032);
+        bf.shipY += (bf.targetY - bf.shipY) * 0.16;
+
+        const sx = w * 0.16;
+        const sy = h * bf.shipY;
+        bf.enemyY = 0.5 + Math.sin(tick * 0.045) * 0.22;
+        const ex = w * 0.78;
+        const ey = h * bf.enemyY;
+
+        // Continuous Light Rapid Pulse Shots while thinking
+        if (!bf.shipDead && !locked && tick % 16 === 0) {
+          bf.pulses.push({ x: sx + 22, y: sy, vx: 9 });
+        }
+
+        for (let i = bf.pulses.length - 1; i >= 0; i--) {
+          const p = bf.pulses[i];
+          p.x += p.vx;
+          ctx.fillStyle = '#00e5ff';
+          ctx.fillRect(p.x, p.y - 1.5, 12, 3);
+          if (p.x > w + 20) bf.pulses.splice(i, 1);
+        }
+
+        // Twin Hyper-Laser Beam on Correct Answer
+        if (bf.laserTimer > 0) {
+          bf.laserTimer--;
+          ctx.save();
+          ctx.strokeStyle = '#00e5ff';
+          ctx.lineWidth = 8 * (bf.laserTimer / 28);
+          ctx.beginPath();
+          ctx.moveTo(sx + 20, sy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3 * (bf.laserTimer / 28);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Enemy Plasma Bolt on Wrong Answer
+        if (bf.enemyBoltTimer > 0) {
+          bf.enemyBoltTimer--;
+          ctx.save();
+          ctx.strokeStyle = '#ff3b5c';
+          ctx.lineWidth = 7 * (bf.enemyBoltTimer / 22);
+          ctx.beginPath();
+          ctx.moveTo(ex - 20, ey);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (bf.shieldFlash > 0) bf.shieldFlash--;
+
+        // Draw Ships
+        if (bf.enemyAlive) {
+          drawEnemyShip(ctx, ex, ey, ENEMY_TYPES[waveIdx % ENEMY_TYPES.length], waveIdx === 9);
+        }
+        if (!bf.shipDead) {
+          drawStarwing(ctx, sx, sy);
+        }
+
+        // Explosion Particles
+        for (let i = bf.particles.length - 1; i >= 0; i--) {
+          const pt = bf.particles[i];
+          pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+          if (pt.life <= 0) bf.particles.splice(i, 1);
+        }
+
+        // Floating Arcade Score / Damage Text
+        for (let i = bf.floaters.length - 1; i >= 0; i--) {
+          const fl = bf.floaters[i];
+          fl.y -= 0.7; fl.life--;
+          ctx.font = '700 15px "Chakra Petch", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y);
+          if (fl.life <= 0) bf.floaters.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+    window.onload = function () {
+      updateMuteUI();
+      resizeCanvases();
+      loop();
+    };
+  </script>
+</body>
+</html>
